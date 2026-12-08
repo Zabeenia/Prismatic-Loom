@@ -68,7 +68,8 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                         this.container,
                         0,
                         124,
-                        21
+                        21,
+                        Slot.Section.INPUT
                 ) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
@@ -89,7 +90,8 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                         this.container,
                         1,
                         148,
-                        21
+                        21,
+                        Slot.Section.INPUT
                 ) {
                     @Override
                     public void setChanged() {
@@ -105,7 +107,8 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                         this.container,
                         2,
                         148,
-                        45
+                        45,
+                        Slot.Section.RESULT
                 ) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {

@@ -5,10 +5,15 @@ import net.minecraft.client.gui.screens.MenuScreens;
 
 import zabeenia.prismaticcarpets.ModMenuTypes;
 
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import zabeenia.prismaticcarpets.ModBlockEntities;
+import zabeenia.prismaticcarpets.PrismaticCarpetBlockEntity;
+import zabeenia.prismaticcarpets.PrismaticLoomMenu;
 import zabeenia.prismaticcarpets.PrismaticCarpets;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import zabeenia.prismaticcarpets.ModBlocks;
 
@@ -16,14 +21,20 @@ public class PrismaticCarpetsClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		MenuScreens.register(
-				ModMenuTypes.PRISMATIC_LOOM,
-				PrismaticLoomScreen::new
+		MenuScreens.ScreenConstructor<PrismaticLoomMenu, PrismaticLoomScreen>
+				screenConstructor = PrismaticLoomScreen::new;
+		Registry.register(
+				BuiltInClientRegistries.MENU_SCREEN,
+				BuiltInRegistries.MENU.getKey(ModMenuTypes.PRISMATIC_LOOM),
+				screenConstructor
 		);
 
-		BlockEntityRenderers.register(
-				zabeenia.prismaticcarpets.ModBlockEntities.PRISMATIC_CARPET,
-				PrismaticCarpetBlockEntityRenderer::new
+		BlockEntityRendererProvider<PrismaticCarpetBlockEntity, PrismaticCarpetBlockEntityRenderState>
+				rendererProvider = PrismaticCarpetBlockEntityRenderer::new;
+		Registry.register(
+				BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+				BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.PRISMATIC_CARPET),
+				rendererProvider
 		);
 
 		ModelLoadingPlugin.register(plugin ->
@@ -34,7 +45,8 @@ public class PrismaticCarpetsClient implements ClientModInitializer {
 				)
 		);
 
-		SpecialModelRenderers.ID_MAPPER.put(
+		Registry.register(
+				BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,
 				PrismaticCarpets.id("prismatic_carpet"),
 				PrismaticCarpetSpecialRenderer.Unbaked.MAP_CODEC
 		);

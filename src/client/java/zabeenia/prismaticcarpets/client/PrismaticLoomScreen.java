@@ -2,7 +2,7 @@ package zabeenia.prismaticcarpets.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -141,18 +141,29 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         super(menu, inventory, title, 176, 166);
     }
 
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        graphics.text(
+                this.font,
+                this.title,
+                this.titleLabelX,
+                this.titleLabelY,
+                0xFF404040,
+                false
+        );
+    }
+
 
     @Override
     public void extractBackground(
-            GuiGraphicsExtractor graphics,
-            int mouseX,
-            int mouseY,
-            float delta
+            GuiGraphicsExtractor graphics
     ) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         // Haupt-GUI
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 GUI_TEXTURE,
                 this.leftPos,
                 this.topPos,
@@ -237,7 +248,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         int blueBookHeight = 19;
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 blueBook,
                 this.leftPos + 23,
                 this.topPos + 45,
@@ -258,7 +269,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         int greenBookHeight = 19;
 
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 greenBook,
                 this.leftPos + 23,
                 this.topPos + 18,
@@ -273,7 +284,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
         // Layer-Wechsel-Button
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 layersSwapped ? CHANGE_LAYERS_PRESSED : CHANGE_LAYERS,
                 this.leftPos + 123,
                 this.topPos + 44,
@@ -289,7 +300,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         // Blaues Border-Panel
         if (blueBookOpen) {
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     BORDER_BOOK_BLUE,
                     this.leftPos - 149,
                     this.topPos,
@@ -303,7 +314,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             // Normal-Tab aktiv
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     borderSeasonal
                             ? BORDER_TAB_NORMAL_INACTIVE
                             : BORDER_TAB_NORMAL_ACTIVE,
@@ -319,7 +330,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             // Seasonal-Tab inaktiv
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     borderSeasonal
                             ? BORDER_TAB_SEASONAL_ACTIVE
                             : BORDER_TAB_SEASONAL_INACTIVE,
@@ -338,7 +349,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         // Grünes Pattern-Panel
         if (greenBookOpen) {
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     PATTERN_BOOK_GREEN,
                     this.leftPos + 176,
                     this.topPos,
@@ -352,7 +363,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             // Normal-Tab aktiv
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     patternSeasonal
                             ? PATTERN_TAB_NORMAL_INACTIVE
                             : PATTERN_TAB_NORMAL_ACTIVE,
@@ -368,7 +379,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             // Seasonal-Tab inaktiv
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     patternSeasonal
                             ? PATTERN_TAB_SEASONAL_ACTIVE
                             : PATTERN_TAB_SEASONAL_INACTIVE,
@@ -398,7 +409,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                                 : PAGE_LEFT;
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         leftTexture,
                         this.leftPos + 221,
                         this.topPos + 140,
@@ -421,7 +432,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                                 : PAGE_RIGHT;
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         rightTexture,
                         this.leftPos + 263,
                         this.topPos + 140,
@@ -468,7 +479,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 Identifier pattern = getActivePatternTextures()[i];
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         pattern,
                         x,
                         y,
@@ -536,7 +547,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 Identifier border = getActiveBorderTextures()[i];
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         border,
                         x,
                         y,
@@ -582,7 +593,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             if (borderPage > 0) {
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         borderLeftArrowClickTicks > 0
                                 ? BORDER_PAGE_LEFT_CLICK
                                 : BORDER_PAGE_LEFT,
@@ -601,7 +612,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             if (borderPage < maxPage) {
 
                 graphics.blit(
-                        RenderPipelines.GUI_TEXTURED,
+                        GuiPipeline.TEXTURED,
                         borderRightArrowClickTicks > 0
                                 ? BORDER_PAGE_RIGHT_CLICK
                                 : BORDER_PAGE_RIGHT,
@@ -910,7 +921,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
     private void drawPreviewLayer(GuiGraphicsExtractor graphics, Identifier texture) {
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 texture,
                 this.leftPos + 72,
                 this.topPos + 26,
