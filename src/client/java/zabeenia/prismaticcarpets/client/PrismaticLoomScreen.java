@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.EnumMap;
@@ -658,6 +659,10 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             MouseButtonEvent event,
             boolean doubleClick
     ) {
+        MultiPlayerGameMode gameMode = this.minecraft.gameMode;
+        if (gameMode == null) {
+            return false;
+        }
 
         double mouseX = event.x();
         double mouseY = event.y();
@@ -673,7 +678,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             blueBookOpen = !blueBookOpen;
 
             if (!blueBookOpen) {
-                clearBorderSelection();
+                clearBorderSelection(gameMode);
             }
 
             return true;
@@ -689,7 +694,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             borderSeasonal = false;
             borderPage = 0;
             hoveredBorder = -1;
-            clearBorderSelection();
+            clearBorderSelection(gameMode);
             return true;
         }
 
@@ -703,7 +708,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             borderSeasonal = true;
             borderPage = 0;
             hoveredBorder = -1;
-            clearBorderSelection();
+            clearBorderSelection(gameMode);
             return true;
         }
 
@@ -714,7 +719,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             greenBookOpen = !greenBookOpen;
 
             if (!greenBookOpen) {
-                clearPatternSelection();
+                clearPatternSelection(gameMode);
             }
 
             return true;
@@ -730,7 +735,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             patternSeasonal = false;
             patternPage = 0;
             hoveredPattern = -1;
-            clearPatternSelection();
+            clearPatternSelection(gameMode);
             return true;
         }
 
@@ -745,7 +750,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             patternSeasonal = true;
             patternPage = 0;
             hoveredPattern = -1;
-            clearPatternSelection();
+            clearPatternSelection(gameMode);
             return true;
         }
 
@@ -753,7 +758,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         if (bookX >= 123 && bookX <= 141
                 && bookY >= 44 && bookY <= 62) {
 
-            this.minecraft.gameMode.handleInventoryButtonClick(
+            gameMode.handleInventoryButtonClick(
                     this.menu.containerId,
                     PrismaticLoomMenu.SWAP_LAYERS_BUTTON_ID
             );
@@ -816,7 +821,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
 
-                    this.minecraft.gameMode.handleInventoryButtonClick(
+                    gameMode.handleInventoryButtonClick(
                             this.menu.containerId,
                             (patternSeasonal
                                     ? PrismaticLoomMenu.SEASONAL_PATTERN_BUTTON_START_ID
@@ -848,13 +853,13 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
 
-                    selectedBorder = i;
-                    this.minecraft.gameMode.handleInventoryButtonClick(
+                    gameMode.handleInventoryButtonClick(
                             this.menu.containerId,
                             (borderSeasonal
                                     ? PrismaticLoomMenu.SEASONAL_BORDER_BUTTON_START_ID
                                     : PrismaticLoomMenu.BORDER_BUTTON_START_ID) + i
                     );
+                    selectedBorder = i;
                     return true;
                 }
             }
@@ -941,20 +946,20 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         graphics.fill(x + 31, y, x + 32, y + 32, 0xFFFFFFFF);
     }
 
-    private void clearPatternSelection() {
-        selectedPattern = -1;
-        this.minecraft.gameMode.handleInventoryButtonClick(
+    private void clearPatternSelection(MultiPlayerGameMode gameMode) {
+        gameMode.handleInventoryButtonClick(
                 this.menu.containerId,
                 PrismaticLoomMenu.CLEAR_PATTERN_BUTTON_ID
         );
+        selectedPattern = -1;
     }
 
-    private void clearBorderSelection() {
-        selectedBorder = -1;
-        this.minecraft.gameMode.handleInventoryButtonClick(
+    private void clearBorderSelection(MultiPlayerGameMode gameMode) {
+        gameMode.handleInventoryButtonClick(
                 this.menu.containerId,
                 PrismaticLoomMenu.CLEAR_BORDER_BUTTON_ID
         );
+        selectedBorder = -1;
     }
 
     private String[] getActivePatterns() {

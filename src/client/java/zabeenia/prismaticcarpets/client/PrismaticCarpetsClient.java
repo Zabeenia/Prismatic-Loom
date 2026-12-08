@@ -2,6 +2,7 @@ package zabeenia.prismaticcarpets.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.gui.screens.MenuScreens;
+import java.util.Objects;
 
 import zabeenia.prismaticcarpets.ModMenuTypes;
 
@@ -25,7 +26,10 @@ public class PrismaticCarpetsClient implements ClientModInitializer {
 				screenConstructor = PrismaticLoomScreen::new;
 		Registry.register(
 				BuiltInClientRegistries.MENU_SCREEN,
-				BuiltInRegistries.MENU.getKey(ModMenuTypes.PRISMATIC_LOOM),
+				Objects.requireNonNull(
+						BuiltInRegistries.MENU.getKey(ModMenuTypes.PRISMATIC_LOOM),
+						"Prismatic Loom menu type must be registered before its screen"
+				),
 				screenConstructor
 		);
 
@@ -33,7 +37,10 @@ public class PrismaticCarpetsClient implements ClientModInitializer {
 				rendererProvider = PrismaticCarpetBlockEntityRenderer::new;
 		Registry.register(
 				BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
-				BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.PRISMATIC_CARPET),
+				Objects.requireNonNull(
+						BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModBlockEntities.PRISMATIC_CARPET),
+						"Prismatic Carpet block entity type must be registered before its renderer"
+				),
 				rendererProvider
 		);
 
