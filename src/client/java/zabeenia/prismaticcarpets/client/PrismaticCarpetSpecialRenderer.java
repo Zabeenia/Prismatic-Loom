@@ -6,9 +6,11 @@ import org.joml.Vector3fc;
 
 import java.util.function.Consumer;
 
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -27,6 +29,8 @@ public class PrismaticCarpetSpecialRenderer
         implements SpecialModelRenderer<DataComponentMap> {
 
     private final Model.Simple model;
+    private final ModelPart carpet;
+    private final Model.Simple facesModel;
     private final Model.Simple fringeModel;
     private final SpriteGetter sprites;
 
@@ -36,6 +40,8 @@ public class PrismaticCarpetSpecialRenderer
             SpriteGetter sprites
     ) {
         this.model = model;
+        this.carpet = model.root().getChild("carpet");
+        this.facesModel = new Model.Simple(this.carpet.getChild("faces"), RenderTypes::entityCutout);
         this.fringeModel = fringeModel;
         this.sprites = sprites;
     }
@@ -46,7 +52,7 @@ public class PrismaticCarpetSpecialRenderer
     }
 
     @Override
-    public void getExtents(Consumer<Vector3fc> output) {
+    public void getExtents(@NonNull Consumer<Vector3fc> output) {
         PoseStack poseStack = new PoseStack();
         this.model.root().getExtentsForGui(poseStack, output);
         this.fringeModel.root().getExtentsForGui(poseStack, output);
@@ -61,8 +67,8 @@ public class PrismaticCarpetSpecialRenderer
     @Override
     public void submit(
             @Nullable DataComponentMap components,
-            PoseStack poseStack,
-            SubmitNodeCollector submitNodeCollector,
+            @NonNull PoseStack poseStack,
+            @NonNull SubmitNodeCollector submitNodeCollector,
             int lightCoords,
             int overlayCoords,
             boolean hasFoil,
@@ -105,12 +111,15 @@ public class PrismaticCarpetSpecialRenderer
                 outlineColor
         );
 
+        poseStack.pushPose();
+        this.carpet.translateAndRotate(poseStack);
+
         // Standard: Teppich → Pattern → Border
         if (!data.layersSwapped()) {
 
             if (patternSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.model,
+                        this.facesModel,
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -124,7 +133,7 @@ public class PrismaticCarpetSpecialRenderer
 
             if (borderSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.model,
+                        this.facesModel,
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -142,7 +151,7 @@ public class PrismaticCarpetSpecialRenderer
 
             if (borderSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.model,
+                        this.facesModel,
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -156,7 +165,7 @@ public class PrismaticCarpetSpecialRenderer
 
             if (patternSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.model,
+                        this.facesModel,
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -168,6 +177,8 @@ public class PrismaticCarpetSpecialRenderer
                 );
             }
         }
+
+        poseStack.popPose();
 
         // Zusätzliche Fringe-Geometrie folgt derselben Pose und bleibt die oberste Lage.
         submitNodeCollector.submitModel(
@@ -204,7 +215,7 @@ public class PrismaticCarpetSpecialRenderer
                 MapCodec.unit(new Unbaked());
 
         @Override
-        public MapCodec<Unbaked> type() {
+        public @NonNull MapCodec<Unbaked> type() {
             return MAP_CODEC;
         }
 
