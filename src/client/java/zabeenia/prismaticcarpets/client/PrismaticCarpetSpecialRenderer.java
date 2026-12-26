@@ -18,8 +18,10 @@ import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 
 import zabeenia.prismaticcarpets.PrismaticCarpetComponents;
 import zabeenia.prismaticcarpets.PrismaticCarpetData;
@@ -87,8 +89,9 @@ public class PrismaticCarpetSpecialRenderer
             return;
         }
 
-        SpriteId carpetSprite =
-                getSprite(data.carpet() + "_carpet");
+        DyedItemColor dye = components.get(DataComponents.DYED_COLOR);
+        SpriteId carpetSprite = getSprite(dye == null ? data.carpet() + "_carpet" : "white_carpet");
+        int carpetColor = dye == null ? -1 : 0xFF000000 | dye.rgb();
 
         SpriteId patternSprite = data.pattern().isEmpty()
                 ? null
@@ -105,7 +108,7 @@ public class PrismaticCarpetSpecialRenderer
                 poseStack,
                 lightCoords,
                 overlayCoords,
-                -1,
+                carpetColor,
                 carpetSprite,
                 this.sprites,
                 outlineColor
@@ -187,7 +190,7 @@ public class PrismaticCarpetSpecialRenderer
                 poseStack,
                 lightCoords,
                 overlayCoords,
-                -1,
+                carpetColor,
                 carpetSprite,
                 this.sprites,
                 outlineColor

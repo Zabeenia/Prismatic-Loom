@@ -2,6 +2,10 @@ package zabeenia.prismaticcarpets;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -10,10 +14,12 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
+@NullMarked
 public class PrismaticCarpetBlock extends BaseEntityBlock {
 
     public static final EnumProperty<Direction> FACING =
@@ -44,15 +50,15 @@ public class PrismaticCarpetBlock extends BaseEntityBlock {
             net.minecraft.world.level.Level level,
             BlockPos pos,
             BlockState state,
-            net.minecraft.world.entity.LivingEntity placer,
+            @Nullable LivingEntity placer,
             net.minecraft.world.item.ItemStack stack
     ) {
         super.setPlacedBy(level, pos, state, placer, stack);
 
-        if (stack.has(PrismaticCarpetComponents.PRISMATIC_CARPET_DATA)) {
-            PrismaticCarpetData data =
-                    stack.get(PrismaticCarpetComponents.PRISMATIC_CARPET_DATA);
+        PrismaticCarpetData data =
+                stack.get(PrismaticCarpetComponents.PRISMATIC_CARPET_DATA);
 
+        if (data != null) {
             if (level.getBlockEntity(pos) instanceof PrismaticCarpetBlockEntity blockEntity) {
                 blockEntity.setCarpetData(data);
                 if (!level.isClientSide()) {
@@ -60,6 +66,18 @@ public class PrismaticCarpetBlock extends BaseEntityBlock {
                 }
             }
         }
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        ItemStack stack = super.getCloneItemStack(level, pos, state, includeData);
+        if (level.getBlockEntity(pos) instanceof PrismaticCarpetBlockEntity carpet) {
+            var components = carpet.collectComponents();
+            stack.copyFrom(PrismaticCarpetComponents.PRISMATIC_CARPET_DATA, components);
+            stack.copyFrom(DataComponents.CUSTOM_MODEL_DATA, components);
+            stack.copyFrom(DataComponents.DYED_COLOR, components);
+        }
+        return stack;
     }
 
     @Override

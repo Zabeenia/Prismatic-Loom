@@ -2,11 +2,14 @@ package zabeenia.prismaticcarpets.client;
 
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.component.DyedItemColor;
+import org.jspecify.annotations.Nullable;
 
 public class PrismaticCarpetBlockEntityRenderState
         extends BlockEntityRenderState {
 
     private String carpet = "";
+    private @Nullable DyedItemColor dyedColor;
     private String pattern = "";
     private String border = "";
     private boolean layersSwapped = false;
@@ -14,6 +17,14 @@ public class PrismaticCarpetBlockEntityRenderState
 
     public String getCarpet() {
         return carpet;
+    }
+
+    public @Nullable DyedItemColor getDyedColor() {
+        return dyedColor;
+    }
+
+    public void setDyedColor(@Nullable DyedItemColor dyedColor) {
+        this.dyedColor = dyedColor;
     }
 
     public String getPattern() {

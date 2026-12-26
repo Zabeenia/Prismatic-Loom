@@ -6,18 +6,21 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import zabeenia.prismaticcarpets.PrismaticCarpetBlockEntity;
 import zabeenia.prismaticcarpets.PrismaticCarpetBlock;
 import zabeenia.prismaticcarpets.PrismaticCarpetComponents;
 import zabeenia.prismaticcarpets.PrismaticCarpetData;
 
+@NullMarked
 public class PrismaticCarpetBlockEntityRenderer
         implements BlockEntityRenderer<
         PrismaticCarpetBlockEntity,
@@ -54,7 +57,7 @@ public class PrismaticCarpetBlockEntityRenderer
             PrismaticCarpetBlockEntityRenderState state,
             float tickProgress,
             Vec3 cameraPos,
-            @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay
+            @Nullable CrumblingOverlay crumblingOverlay
     ) {
         BlockEntityRenderer.super.extractRenderState(
                 blockEntity,
@@ -65,6 +68,7 @@ public class PrismaticCarpetBlockEntityRenderer
         );
 
         state.setCarpet(blockEntity.getCarpet());
+        state.setDyedColor(blockEntity.components().get(DataComponents.DYED_COLOR));
         state.setPattern(blockEntity.getPattern());
         state.setBorder(blockEntity.getBorder());
         state.setLayersSwapped(blockEntity.isLayersSwapped());
@@ -85,6 +89,7 @@ public class PrismaticCarpetBlockEntityRenderer
         }
 
         DataComponentMap components = DataComponentMap.builder()
+                .set(DataComponents.DYED_COLOR, state.getDyedColor())
                 .set(
                         PrismaticCarpetComponents.PRISMATIC_CARPET_DATA,
                         new PrismaticCarpetData(

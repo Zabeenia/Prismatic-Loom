@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_dye",
+  "category": "building",
+  "target": "prismatic-carpets:prismatic_carpet",
+  "dye": "#minecraft:dyes",
+  "result": {
+    "id": "prismatic-carpets:prismatic_carpet"
+  }
+}
