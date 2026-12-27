@@ -76,6 +76,19 @@ public class PrismaticCarpetSpecialRenderer
             boolean hasFoil,
             int outlineColor
     ) {
+        submit(this.model, components, poseStack, submitNodeCollector, lightCoords, overlayCoords, hasFoil, outlineColor);
+    }
+
+    void submit(
+            Model.@NonNull Simple baseModel,
+            @Nullable DataComponentMap components,
+            @NonNull PoseStack poseStack,
+            @NonNull SubmitNodeCollector submitNodeCollector,
+            int lightCoords,
+            int overlayCoords,
+            boolean hasFoil,
+            int outlineColor
+    ) {
         if (components == null) {
             return;
         }
@@ -103,7 +116,7 @@ public class PrismaticCarpetSpecialRenderer
 
         // Grundteppich
         submitNodeCollector.submitModel(
-                this.model,
+                baseModel,
                 Unit.INSTANCE,
                 poseStack,
                 lightCoords,

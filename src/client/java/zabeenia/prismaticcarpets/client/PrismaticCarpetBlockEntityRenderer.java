@@ -1,5 +1,7 @@
 package zabeenia.prismaticcarpets.client;
 
+import java.util.EnumMap;
+import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -27,17 +29,21 @@ public class PrismaticCarpetBlockEntityRenderer
         PrismaticCarpetBlockEntityRenderState> {
 
     private final PrismaticCarpetSpecialRenderer carpetRenderer;
+    private final EnumMap<Direction, Model.Simple> baseModels = new EnumMap<>(Direction.class);
 
     public PrismaticCarpetBlockEntityRenderer(
             BlockEntityRendererProvider.Context context
     ) {
+        Direction facing = Direction.NORTH;
+        for (int turns = 0; turns < 4; turns++, facing = facing.getClockWise()) {
+            var root = context.entityModelSet().bakeLayer(PrismaticCarpetLayers.PRISMATIC_CARPET);
+            if (turns != 0) {
+                PrismaticCarpetLayers.rotateBaseUvs(root, turns);
+            }
+            baseModels.put(facing, new Model.Simple(root, RenderTypes::entityCutout));
+        }
         this.carpetRenderer = new PrismaticCarpetSpecialRenderer(
-                new Model.Simple(
-                        context.entityModelSet().bakeLayer(
-                                PrismaticCarpetLayers.PRISMATIC_CARPET
-                        ),
-                        RenderTypes::entityCutout
-                ),
+                baseModels.get(Direction.NORTH),
                 new Model.Simple(
                         PrismaticCarpetLayers.createFringePart(),
                         RenderTypes::entityCutout
@@ -112,6 +118,7 @@ public class PrismaticCarpetBlockEntityRenderer
         };
         poseStack.rotateDegrees(Axis.YP, rotation);
         this.carpetRenderer.submit(
+                baseModels.get(state.getFacing()),
                 components,
                 poseStack,
                 submitNodeCollector,

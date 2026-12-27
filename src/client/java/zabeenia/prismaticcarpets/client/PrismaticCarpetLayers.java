@@ -1,5 +1,6 @@
 package zabeenia.prismaticcarpets.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +109,23 @@ public class PrismaticCarpetLayers {
 
         return LayerDefinition.create(mesh, 32, 32);
 
+    }
+
+    /** Only called on a freshly baked base model. Keep the vertex order shared with the overlays. */
+    static void rotateBaseUvs(ModelPart root, int clockwiseTurns) {
+        ModelPart faces = root.getChild("carpet").getChild("faces");
+        faces.visit(new PoseStack(), (_, _, _, cube) -> {
+            for (ModelPart.Polygon polygon : cube.polygons) {
+                // UP and DOWN wind in opposite directions. Reuse the already mirrored UVs.
+                int shift = polygon.normal().y() > 0 ? -clockwiseTurns : clockwiseTurns;
+                ModelPart.Vertex[] vertices = polygon.vertices();
+                ModelPart.Vertex[] original = vertices.clone();
+                for (int i = 0; i < vertices.length; i++) {
+                    ModelPart.Vertex uv = original[Math.floorMod(i + shift, vertices.length)];
+                    vertices[i] = original[i].remap(uv.u(), uv.v());
+                }
+            }
+        });
     }
 
     /** Builds 36 UP quads from new_fringes.json, rendered with the carpet sprite. */
