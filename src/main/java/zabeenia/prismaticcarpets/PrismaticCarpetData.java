@@ -10,8 +10,21 @@ public record PrismaticCarpetData(
         String carpet,
         String pattern,
         String border,
-        boolean layersSwapped
+        boolean layersSwapped,
+        int patternRotation
 ) {
+    public PrismaticCarpetData(String carpet, String pattern, String border, boolean layersSwapped) {
+        this(carpet, pattern, border, layersSwapped, 0);
+    }
+
+    public PrismaticCarpetData {
+        patternRotation = normalizeRotation(pattern, patternRotation);
+    }
+
+    // Clockwise quarter turns relative to the facing. Empty patterns must stack identically.
+    static int normalizeRotation(String pattern, int turns) {
+        return pattern.isEmpty() || turns < 0 || turns > 3 ? 0 : turns;
+    }
 
     public static final Codec<PrismaticCarpetData> CODEC =
             RecordCodecBuilder.create(builder ->
@@ -23,7 +36,9 @@ public record PrismaticCarpetData(
                             Codec.STRING.optionalFieldOf("border", "")
                                     .forGetter(PrismaticCarpetData::border),
                             Codec.BOOL.optionalFieldOf("layers_swapped", false)
-                                    .forGetter(PrismaticCarpetData::layersSwapped)
+                                    .forGetter(PrismaticCarpetData::layersSwapped),
+                            Codec.intRange(0, 3).optionalFieldOf("pattern_rotation", 0)
+                                    .forGetter(PrismaticCarpetData::patternRotation)
                     ).apply(builder, PrismaticCarpetData::new)
             );
 
@@ -37,6 +52,8 @@ public record PrismaticCarpetData(
                     PrismaticCarpetData::border,
                     ByteBufCodecs.BOOL,
                     PrismaticCarpetData::layersSwapped,
+                    ByteBufCodecs.VAR_INT,
+                    PrismaticCarpetData::patternRotation,
                     PrismaticCarpetData::new
             );
 }

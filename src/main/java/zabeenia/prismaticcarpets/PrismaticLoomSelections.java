@@ -24,7 +24,9 @@ public class PrismaticLoomSelections {
             "prismatic_sheep",
             "prismatic_swords",
             "prismatic_shamrock",
-            "prismatic_compassrose"
+            "prismatic_compassrose",
+            "prismatic_fleurdelis1",
+            "prismatic_fleurdelis2"
     };
 
     public static final String[] BORDERS = {
@@ -46,6 +48,10 @@ public class PrismaticLoomSelections {
             "prismatic_border_persian_greencorner",
             "prismatic_border_persian_greenedge",
             "prismatic_border_persian_green",
+            "prismatic_border_goldenbrocat_corner",
+            "prismatic_border_goldenbrocat_edge",
+            "prismatic_border_silverbrocat_corner",
+            "prismatic_border_silverbrocat_edge",
             "prismatic_border_ivy",
             "prismatic_border_classic_black",
             "prismatic_border_classic_gray",

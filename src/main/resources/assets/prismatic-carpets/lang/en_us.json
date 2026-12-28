@@ -1,4 +1,5 @@
 {
+  "prismatic-carpets.rotate_pattern": "Rotate pattern (90°)",
   "block.prismatic-carpets.prismatic_carpet": "Prismatic Carpet",
   "block.prismatic-carpets.prismatic_loom": "Prismatic Loom",
   "item.prismatic-carpets.prismatic_yarns": "Prismatic Yarn",
@@ -79,6 +80,11 @@
   "prismatic-carpets.border.persian.greenedge": "Persian Green Edge",
   "prismatic-carpets.border.persian.green": "Persian Green",
 
+  "prismatic-carpets.border.goldenbrocat.corner": "Golden Brocade Corner",
+  "prismatic-carpets.border.goldenbrocat.edge": "Golden Brocade Edge",
+  "prismatic-carpets.border.silverbrocat.corner": "Silver Brocade Corner",
+  "prismatic-carpets.border.silverbrocat.edge": "Silver Brocade Edge",
+
   "prismatic-carpets.pattern.autumn_leaves": "Autumn Leaves",
   "prismatic-carpets.pattern.pumpkins": "Pumpkins",
   "prismatic-carpets.pattern.jackolantern": "Jack-o'-Lantern",
@@ -118,5 +124,7 @@
   "prismatic-carpets.pattern.compassrose": "Compass rose",
   "prismatic-carpets.pattern.christmasstar": "Christmas Star",
   "prismatic-carpets.pattern.christmaswreath": "Christmas Wreath",
-  "prismatic-carpets.pattern.santa": "Santa Claus"
+  "prismatic-carpets.pattern.santa": "Santa Claus",
+  "prismatic-carpets.pattern.fleurdelis1": "Fleur de Lis",
+  "prismatic-carpets.pattern.fleurdelis2": "Fleur de Lis"
 }

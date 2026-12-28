@@ -29,21 +29,14 @@ public class PrismaticCarpetBlockEntityRenderer
         PrismaticCarpetBlockEntityRenderState> {
 
     private final PrismaticCarpetSpecialRenderer carpetRenderer;
-    private final EnumMap<Direction, Model.Simple> baseModels = new EnumMap<>(Direction.class);
+    private final EnumMap<Direction, Model.Simple> baseModels;
 
     public PrismaticCarpetBlockEntityRenderer(
             BlockEntityRendererProvider.Context context
     ) {
-        Direction facing = Direction.NORTH;
-        for (int turns = 0; turns < 4; turns++, facing = facing.getClockWise()) {
-            var root = context.entityModelSet().bakeLayer(PrismaticCarpetLayers.PRISMATIC_CARPET);
-            if (turns != 0) {
-                PrismaticCarpetLayers.rotateBaseUvs(root, turns);
-            }
-            baseModels.put(facing, new Model.Simple(root, RenderTypes::entityCutout));
-        }
+        this.baseModels = PrismaticCarpetSpecialRenderer.bakeBaseModels(context.entityModelSet());
         this.carpetRenderer = new PrismaticCarpetSpecialRenderer(
-                baseModels.get(Direction.NORTH),
+                baseModels,
                 new Model.Simple(
                         PrismaticCarpetLayers.createFringePart(),
                         RenderTypes::entityCutout
@@ -76,6 +69,7 @@ public class PrismaticCarpetBlockEntityRenderer
         state.setCarpet(blockEntity.getCarpet());
         state.setDyedColor(blockEntity.components().get(DataComponents.DYED_COLOR));
         state.setPattern(blockEntity.getPattern());
+        state.setPatternRotation(blockEntity.getPatternRotation());
         state.setBorder(blockEntity.getBorder());
         state.setLayersSwapped(blockEntity.isLayersSwapped());
         state.setFacing(
@@ -102,7 +96,8 @@ public class PrismaticCarpetBlockEntityRenderer
                                 state.getCarpet(),
                                 state.getPattern(),
                                 state.getBorder(),
-                                state.isLayersSwapped()
+                                state.isLayersSwapped(),
+                                state.getPatternRotation()
                         )
                 )
                 .build();

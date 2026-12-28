@@ -11,7 +11,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import zabeenia.prismaticcarpets.PrismaticCarpetBlockEntity;
 import zabeenia.prismaticcarpets.PrismaticCarpets;
 import net.minecraft.client.renderer.Sheets;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public final class PrismaticCarpetParticleModel extends WrapperBlockStateModel {
 
     public PrismaticCarpetParticleModel(BlockStateModel wrapped) {

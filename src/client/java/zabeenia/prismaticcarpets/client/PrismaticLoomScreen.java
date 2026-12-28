@@ -101,6 +101,16 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             PrismaticCarpets.id("textures/gui/prismatic_pattern_tab_seasonal_inactive.png");
 
 
+    private static final Identifier ROTATE_PATTERN =
+            PrismaticCarpets.id("textures/gui/prismatic_loom_button_rotate_pattern.png");
+    private static final Identifier ROTATE_PATTERN_CLICK =
+            PrismaticCarpets.id("textures/gui/prismatic_loom_button_rotate_hover.png");
+    private static final Identifier ROTATE_PATTERN_DISABLED =
+            PrismaticCarpets.id("textures/gui/prismatic_loom_button_rotate_disabled.png");
+    private static final int ROTATE_X = 40;
+    private static final int ROTATE_Y = 18;
+    private static final int ROTATE_SIZE = 18;
+
     private boolean blueBookOpen = false;
     private boolean greenBookOpen = false;
     private boolean layersSwapped = false;
@@ -109,9 +119,9 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
     private int patternPage = 0;
     private int borderPage = 0;
-    private int hoveredPattern = -1;
-    private int hoveredBorder = -1;
     private int selectedPattern = -1;
+    private int patternRotation;
+    private int rotateClickTicks;
     private int selectedBorder = -1;
 
     private int leftArrowClickTicks = 0;
@@ -168,6 +178,9 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             float delta
     ) {
 
+        int hoveredPattern = -1;
+        int hoveredBorder = -1;
+
         // Haupt-GUI
         graphics.blit(
                 RenderPipelines.GUI_TEXTURED,
@@ -216,7 +229,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                         Identifier patternTexture =
                                 getActivePatternTextures()[selectedPattern];
 
-                        drawPreviewLayer(graphics, patternTexture);
+                        drawPatternPreview(graphics, patternTexture);
                     }
 
                     if (selectedBorder != -1) {
@@ -241,7 +254,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                         Identifier patternTexture =
                                 getActivePatternTextures()[selectedPattern];
 
-                        drawPreviewLayer(graphics, patternTexture);
+                        drawPatternPreview(graphics, patternTexture);
                     }
                 }
             }
@@ -257,7 +270,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         graphics.blit(
                 RenderPipelines.GUI_TEXTURED,
                 blueBook,
-                this.leftPos + 23,
+                this.leftPos + 8,
                 this.topPos + 45,
                 0.0F,
                 0.0F,
@@ -278,7 +291,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         graphics.blit(
                 RenderPipelines.GUI_TEXTURED,
                 greenBook,
-                this.leftPos + 23,
+                this.leftPos + 8,
                 this.topPos + 18,
                 0.0F,
                 0.0F,
@@ -288,6 +301,15 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 greenBookHeight
         );
 
+
+        Identifier rotateButton = selectedPattern == -1 ? ROTATE_PATTERN_DISABLED
+                : rotateClickTicks > 0 ? ROTATE_PATTERN_CLICK : ROTATE_PATTERN;
+        graphics.blit(RenderPipelines.GUI_TEXTURED, rotateButton,
+                this.leftPos + ROTATE_X, this.topPos + ROTATE_Y, 0.0F, 0.0F,
+                ROTATE_SIZE, ROTATE_SIZE, ROTATE_SIZE, ROTATE_SIZE);
+        if (overRotateButton(mouseX - this.leftPos, mouseY - this.topPos)) {
+            graphics.setTooltipForNextFrame(Component.translatable("prismatic-carpets.rotate_pattern"), mouseX, mouseY);
+        }
 
         // Layer-Wechsel-Button
         graphics.blit(
@@ -460,22 +482,12 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             int start = patternPage * 9;
             int end = Math.min(start + 9, getActivePatterns().length);
 
-            hoveredPattern = -1;
-
             for (int i = start; i < end; i++) {
 
                 int slot = i - start;
 
-                int column = slot % 3;
-                int row = slot / 3;
-
-                int x = this.leftPos + 193 + column * 42;
-
-                int y = this.topPos
-                        + 34
-                        + row * 34
-                        + (row > 0 ? 1 : 0)
-                        + (row == 2 ? 1 : 0);
+                int x = patternX(slot);
+                int y = designY(slot);
 
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
@@ -508,16 +520,8 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             int slot = hoveredPattern - patternPage * 9;
 
-            int column = slot % 3;
-            int row = slot / 3;
-
-            int x = this.leftPos + 193 + column * 42;
-
-            int y = this.topPos
-                    + 34
-                    + row * 34
-                    + (row > 0 ? 1 : 0)
-                    + (row == 2 ? 1 : 0);
+            int x = patternX(slot);
+            int y = designY(slot);
 
             drawSelectionOutline(graphics, x, y);
         }
@@ -528,22 +532,12 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             int start = borderPage * 9;
             int end = Math.min(start + 9, getActiveBorders().length);
 
-            hoveredBorder = -1;
-
             for (int i = start; i < end; i++) {
 
                 int slot = i - start;
 
-                int column = slot % 3;
-                int row = slot / 3;
-
-                int x = this.leftPos - 132 + column * 42;
-
-                int y = this.topPos
-                        + 34
-                        + row * 34
-                        + (row > 0 ? 1 : 0)
-                        + (row == 2 ? 1 : 0);
+                int x = borderX(slot);
+                int y = designY(slot);
 
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
@@ -577,21 +571,13 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             int slot = hoveredBorder - borderPage * 9;
 
-            int column = slot % 3;
-            int row = slot / 3;
-
-            int x = this.leftPos - 132 + column * 42;
-
-            int y = this.topPos
-                    + 34
-                    + row * 34
-                    + (row > 0 ? 1 : 0)
-                    + (row == 2 ? 1 : 0);
+            int x = borderX(slot);
+            int y = designY(slot);
 
             drawSelectionOutline(graphics, x, y);
         }
 
-// Border-Seitenpfeile
+        // Border-Seitenpfeile
         if (blueBookOpen) {
 
             int maxPage = (getActiveBorders().length - 1) / 9;
@@ -641,6 +627,10 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
     public void containerTick() {
         super.containerTick();
 
+        if (rotateClickTicks > 0) {
+            rotateClickTicks--;
+        }
+
         if (leftArrowClickTicks > 0) {
             leftArrowClickTicks--;
         }
@@ -678,8 +668,8 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
 
         // Blaues Buch
-        if (bookX >= 23 && bookX <= 52
-                && bookY >= 45 && bookY <= 64) {
+        if (bookX >= 8 && bookX < 37
+                && bookY >= 45 && bookY < 64) {
 
             blueBookOpen = !blueBookOpen;
 
@@ -690,7 +680,7 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
             return true;
         }
 
-// Border-Tab: Normal
+        // Border-Tab: Normal
         if (blueBookOpen
                 && mouseX >= this.leftPos - 136
                 && mouseX < this.leftPos - 118
@@ -699,12 +689,11 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             borderSeasonal = false;
             borderPage = 0;
-            hoveredBorder = -1;
             clearBorderSelection(gameMode);
             return true;
         }
 
-// Border-Tab: Seasonal
+        // Border-Tab: Seasonal
         if (blueBookOpen
                 && mouseX >= this.leftPos - 31
                 && mouseX < this.leftPos - 13
@@ -713,14 +702,13 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             borderSeasonal = true;
             borderPage = 0;
-            hoveredBorder = -1;
             clearBorderSelection(gameMode);
             return true;
         }
 
         // Grünes Buch
-        if (bookX >= 23 && bookX <= 52
-                && bookY >= 18 && bookY <= 37) {
+        if (bookX >= 8 && bookX < 37
+                && bookY >= 18 && bookY < 37) {
 
             greenBookOpen = !greenBookOpen;
 
@@ -728,6 +716,15 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 clearPatternSelection(gameMode);
             }
 
+            return true;
+        }
+
+        if (overRotateButton(bookX, bookY)) {
+            if (selectedPattern != -1) {
+                gameMode.handleInventoryButtonClick(this.menu.containerId, PrismaticLoomMenu.ROTATE_PATTERN_BUTTON_ID);
+                patternRotation = (patternRotation + 1) % 4;
+                rotateClickTicks = ARROW_CLICK_DURATION;
+            }
             return true;
         }
 
@@ -740,13 +737,12 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             patternSeasonal = false;
             patternPage = 0;
-            hoveredPattern = -1;
             clearPatternSelection(gameMode);
             return true;
         }
 
 
-// Pattern-Tab: Seasonal
+        // Pattern-Tab: Seasonal
         if (greenBookOpen
                 && mouseX >= this.leftPos + 294
                 && mouseX < this.leftPos + 312
@@ -755,14 +751,13 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             patternSeasonal = true;
             patternPage = 0;
-            hoveredPattern = -1;
             clearPatternSelection(gameMode);
             return true;
         }
 
         // Layer-Wechsel-Button
-        if (bookX >= 123 && bookX <= 141
-                && bookY >= 44 && bookY <= 62) {
+        if (bookX >= 123 && bookX < 141
+                && bookY >= 44 && bookY < 62) {
 
             gameMode.handleInventoryButtonClick(
                     this.menu.containerId,
@@ -778,9 +773,9 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         // Linker Pattern-Pfeil
         if (greenBookOpen
                 && mouseX >= this.leftPos + 221
-                && mouseX <= this.leftPos + 240
+                && mouseX < this.leftPos + 239
                 && mouseY >= this.topPos + 140
-                && mouseY <= this.topPos + 158) {
+                && mouseY < this.topPos + 158) {
 
             if (patternPage > 0) {
                 patternPage--;
@@ -794,9 +789,9 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         // Rechter Pattern-Pfeil
         if (greenBookOpen
                 && mouseX >= this.leftPos + 263
-                && mouseX <= this.leftPos + 282
+                && mouseX < this.leftPos + 281
                 && mouseY >= this.topPos + 140
-                && mouseY <= this.topPos + 158) {
+                && mouseY < this.topPos + 158) {
 
             int maxPage = (getActivePatterns().length - 1) / 9;
 
@@ -814,15 +809,8 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
 
             for (int i = start; i < end; i++) {
                 int slot = i - start;
-                int column = slot % 3;
-                int row = slot / 3;
-
-                int x = this.leftPos + 194 + column * 42;
-                int y = this.topPos
-                        + 34
-                        + row * 34
-                        + (row > 0 ? 1 : 0)
-                        + (row == 2 ? 1 : 0);
+                int x = patternX(slot);
+                int y = designY(slot);
 
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
@@ -834,27 +822,24 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                                     : PrismaticLoomMenu.PATTERN_BUTTON_START_ID) + i
                     );
 
+                    if (selectedPattern != i) {
+                        patternRotation = 0;
+                        rotateClickTicks = 0;
+                    }
                     selectedPattern = i;
                     return true;
                 }
             }
         }
-// Border-Auswahl
+        // Border-Auswahl
         if (blueBookOpen) {
             int start = borderPage * 9;
             int end = Math.min(start + 9, getActiveBorders().length);
 
             for (int i = start; i < end; i++) {
                 int slot = i - start;
-                int column = slot % 3;
-                int row = slot / 3;
-
-                int x = this.leftPos - 132 + column * 42;
-                int y = this.topPos
-                        + 34
-                        + row * 34
-                        + (row > 0 ? 1 : 0)
-                        + (row == 2 ? 1 : 0);
+                int x = borderX(slot);
+                int y = designY(slot);
 
                 if (mouseX >= x && mouseX < x + 32
                         && mouseY >= y && mouseY < y + 32) {
@@ -873,9 +858,9 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         // Linker Border-Pfeil
         if (blueBookOpen
                 && mouseX >= this.leftPos - 104
-                && mouseX <= this.leftPos - 86
+                && mouseX < this.leftPos - 86
                 && mouseY >= this.topPos + 140
-                && mouseY <= this.topPos + 158) {
+                && mouseY < this.topPos + 158) {
 
             if (borderPage > 0) {
                 borderPage--;
@@ -886,12 +871,12 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         }
 
 
-// Rechter Border-Pfeil
+        // Rechter Border-Pfeil
         if (blueBookOpen
                 && mouseX >= this.leftPos - 62
-                && mouseX <= this.leftPos - 44
+                && mouseX < this.leftPos - 44
                 && mouseY >= this.topPos + 140
-                && mouseY <= this.topPos + 158) {
+                && mouseY < this.topPos + 158) {
 
             int maxPage = (getActiveBorders().length - 1) / 9;
 
@@ -930,6 +915,40 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
         return borderSeasonal ? SEASONAL_BORDER_TEXTURES : BORDER_TEXTURES;
     }
 
+    private int patternX(int slot) {
+        return this.leftPos + 193 + (slot % 3) * 42;
+    }
+
+    private int borderX(int slot) {
+        return this.leftPos - 132 + (slot % 3) * 42;
+    }
+
+    private int designY(int slot) {
+        return this.topPos + 34 + (slot / 3) * 35;
+    }
+
+    private static boolean overRotateButton(double x, double y) {
+        return x >= ROTATE_X && x < ROTATE_X + ROTATE_SIZE
+                && y >= ROTATE_Y && y < ROTATE_Y + ROTATE_SIZE;
+    }
+
+    private void drawPatternPreview(GuiGraphicsExtractor graphics, Identifier texture) {
+        if (patternRotation == 0) {
+            drawPreviewLayer(graphics, texture);
+            return;
+        }
+        // Rotate around the center of the 32 x 32 preview only.
+        int centerX = this.leftPos + 88;
+        int centerY = this.topPos + 42;
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(centerX, centerY);
+        pose.rotate(patternRotation * (float) (Math.PI / 2));
+        pose.translate(-centerX, -centerY);
+        drawPreviewLayer(graphics, texture);
+        pose.popMatrix();
+    }
+
     private void drawPreviewLayer(GuiGraphicsExtractor graphics, Identifier texture) {
         graphics.blit(
                 RenderPipelines.GUI_TEXTURED,
@@ -958,6 +977,8 @@ public class PrismaticLoomScreen extends AbstractContainerScreen<PrismaticLoomMe
                 PrismaticLoomMenu.CLEAR_PATTERN_BUTTON_ID
         );
         selectedPattern = -1;
+        patternRotation = 0;
+        rotateClickTicks = 0;
     }
 
     private void clearBorderSelection(MultiPlayerGameMode gameMode) {

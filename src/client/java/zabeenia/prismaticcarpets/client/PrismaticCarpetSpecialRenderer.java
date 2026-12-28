@@ -4,13 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import org.joml.Vector3fc;
 
+import java.util.EnumMap;
 import java.util.function.Consumer;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -19,6 +22,7 @@ import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -33,17 +37,37 @@ public class PrismaticCarpetSpecialRenderer
     private final Model.Simple model;
     private final ModelPart carpet;
     private final Model.Simple facesModel;
+    private final Model.Simple[] patternModels = new Model.Simple[4];
     private final Model.Simple fringeModel;
     private final SpriteGetter sprites;
 
+    static EnumMap<Direction, Model.Simple> bakeBaseModels(EntityModelSet models) {
+        var baseModels = new EnumMap<Direction, Model.Simple>(Direction.class);
+        Direction facing = Direction.NORTH;
+        for (int turns = 0; turns < 4; turns++, facing = facing.getClockWise()) {
+            var root = models.bakeLayer(PrismaticCarpetLayers.PRISMATIC_CARPET);
+            if (turns != 0) {
+                PrismaticCarpetLayers.rotateBaseUvs(root, turns);
+            }
+            baseModels.put(facing, new Model.Simple(root, RenderTypes::entityCutout));
+        }
+        return baseModels;
+    }
+
     public PrismaticCarpetSpecialRenderer(
-            Model.Simple model,
+            EnumMap<Direction, Model.Simple> baseModels,
             Model.Simple fringeModel,
             SpriteGetter sprites
     ) {
-        this.model = model;
-        this.carpet = model.root().getChild("carpet");
-        this.facesModel = new Model.Simple(this.carpet.getChild("faces"), RenderTypes::entityCutout);
+        this.model = baseModels.get(Direction.NORTH);
+        this.carpet = this.model.root().getChild("carpet");
+        // Weave UVs cancel facing, so clockwise patterns use the variants in reverse order.
+        Direction source = Direction.NORTH;
+        for (int turns = 0; turns < 4; turns++, source = source.getCounterClockWise()) {
+            var faces = baseModels.get(source).root().getChild("carpet").getChild("faces");
+            patternModels[turns] = new Model.Simple(faces, RenderTypes::entityCutout);
+        }
+        this.facesModel = patternModels[0];
         this.fringeModel = fringeModel;
         this.sprites = sprites;
     }
@@ -60,10 +84,9 @@ public class PrismaticCarpetSpecialRenderer
         this.fringeModel.root().getExtentsForGui(poseStack, output);
     }
 
-    private SpriteId getSprite(String path) {
-        return Sheets.BLOCKS_MAPPER.apply(
-                PrismaticCarpets.id(path)
-        );
+    private @Nullable SpriteId getSprite(String path) {
+        Identifier id = Identifier.tryBuild(PrismaticCarpets.MOD_ID, path);
+        return id == null ? null : Sheets.BLOCKS_MAPPER.apply(id);
     }
 
     @Override
@@ -104,6 +127,9 @@ public class PrismaticCarpetSpecialRenderer
 
         DyedItemColor dye = components.get(DataComponents.DYED_COLOR);
         SpriteId carpetSprite = getSprite(dye == null ? data.carpet() + "_carpet" : "white_carpet");
+        if (carpetSprite == null) {
+            carpetSprite = Sheets.BLOCKS_MAPPER.apply(PrismaticCarpets.id("white_carpet"));
+        }
         int carpetColor = dye == null ? -1 : 0xFF000000 | dye.rgb();
 
         SpriteId patternSprite = data.pattern().isEmpty()
@@ -135,7 +161,7 @@ public class PrismaticCarpetSpecialRenderer
 
             if (patternSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.facesModel,
+                        this.patternModels[data.patternRotation()],
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -181,7 +207,7 @@ public class PrismaticCarpetSpecialRenderer
 
             if (patternSprite != null) {
                 submitNodeCollector.submitModel(
-                        this.facesModel,
+                        this.patternModels[data.patternRotation()],
                         Unit.INSTANCE,
                         poseStack,
                         lightCoords,
@@ -239,14 +265,8 @@ public class PrismaticCarpetSpecialRenderer
         public PrismaticCarpetSpecialRenderer bake(
                 SpecialModelRenderer.BakingContext context
         ) {
-            Model.Simple carpetModel = new Model.Simple(
-                    context.entityModelSet().bakeLayer(
-                            PrismaticCarpetLayers.PRISMATIC_CARPET
-                    ),
-                    RenderTypes::entityCutout
-            );
             return new PrismaticCarpetSpecialRenderer(
-                    carpetModel,
+                    bakeBaseModels(context.entityModelSet()),
                     new Model.Simple(
                             PrismaticCarpetLayers.createFringePart(),
                             RenderTypes::entityCutout

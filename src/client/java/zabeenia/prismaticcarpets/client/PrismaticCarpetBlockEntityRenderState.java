@@ -11,6 +11,7 @@ public class PrismaticCarpetBlockEntityRenderState
     private String carpet = "";
     private @Nullable DyedItemColor dyedColor;
     private String pattern = "";
+    private int patternRotation;
     private String border = "";
     private boolean layersSwapped = false;
     private Direction facing = Direction.NORTH;
@@ -31,6 +32,10 @@ public class PrismaticCarpetBlockEntityRenderState
         return pattern;
     }
 
+    public int getPatternRotation() {
+        return patternRotation;
+    }
+
     public String getBorder() {
         return border;
     }
@@ -49,6 +54,10 @@ public class PrismaticCarpetBlockEntityRenderState
 
     public void setPattern(String pattern) {
         this.pattern = pattern;
+    }
+
+    public void setPatternRotation(int patternRotation) {
+        this.patternRotation = patternRotation;
     }
 
     public void setBorder(String border) {
