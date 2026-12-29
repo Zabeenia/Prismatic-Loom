@@ -1,12 +1,17 @@
 package zabeenia.prismaticcarpets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.SpriteCoordinateExpander;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -111,11 +116,19 @@ public class PrismaticCarpetLayers {
 
     }
 
-    /** Only called on a freshly baked base model. Keep the vertex order shared with the overlays. */
-    static void rotateBaseUvs(ModelPart root, int clockwiseTurns) {
-        ModelPart faces = root.getChild("carpet").getChild("faces");
-        faces.visit(new PoseStack(), (_, _, _, cube) -> {
-            for (ModelPart.Polygon polygon : cube.polygons) {
+    /** Keep the baked sides and poses. Only the two large faces need custom UVs. */
+    static ModelPart prepareBase(ModelPart root, int clockwiseTurns) {
+        ModelPart carpet = root.getChild("carpet");
+        List<ModelPart.Cube> sides = new ArrayList<>(4);
+        List<ModelPart.Cube> faces = new ArrayList<>(2);
+        carpet.visit(new PoseStack(), (_, path, _, cube) -> {
+            if (path.isEmpty()) {
+                sides.add(new PolygonCube(cube.minX, cube.minY, cube.minZ,
+                        cube.maxX - cube.minX, cube.maxY - cube.minY, cube.maxZ - cube.minZ, cube.polygons[0]));
+                return;
+            }
+            ModelPart.Polygon polygon = cube.polygons[0];
+            if (clockwiseTurns != 0) {
                 // UP and DOWN wind in opposite directions. Reuse the already mirrored UVs.
                 int shift = polygon.normal().y() > 0 ? -clockwiseTurns : clockwiseTurns;
                 ModelPart.Vertex[] vertices = polygon.vertices();
@@ -125,7 +138,80 @@ public class PrismaticCarpetLayers {
                     vertices[i] = original[i].remap(uv.u(), uv.v());
                 }
             }
+            faces.add(new PolygonCube(cube.minX, cube.minY, cube.minZ,
+                    cube.maxX - cube.minX, cube.maxY - cube.minY, cube.maxZ - cube.minZ, polygon));
         });
+        ModelPart facePart = new ModelPart(faces, Map.of());
+        ModelPart base = new ModelPart(sides, Map.of("faces", facePart));
+        base.setInitialPose(carpet.getInitialPose());
+        base.resetPose();
+        return new ModelPart(List.of(), Map.of("carpet", base));
+    }
+
+    // Emit the prepared polygon directly. A cached box reconstructed from dimensions loses its UVs.
+    private static final class PolygonCube extends ModelPart.Cube {
+        private static final ThreadLocal<Vector3f> SCRATCH = ThreadLocal.withInitial(Vector3f::new);
+
+        private final float[] xz = new float[8];
+        private float @Nullable [] fringeWeights;
+
+        PolygonCube(float x, float y, float z, float w, float h, float d, ModelPart.Polygon polygon) {
+            super(0, 0, x, y, z, w, h, d, 0, 0, 0, false, TEXTURE_SIZE, TEXTURE_SIZE, Set.of(Direction.UP));
+            polygons[0] = polygon;
+            for (int i = 0; i < 4; i++) {
+                var v = polygon.vertices()[i];
+                xz[2 * i] = v.worldX() > 0 ? 1 : 0;
+                xz[2 * i + 1] = v.worldZ() > 0 ? 1 : 0;
+            }
+        }
+
+        // Bake the fringe pivot and tilt once, before the world facing is applied.
+        void prepareFringe(ModelPart piece) {
+            var stack = new PoseStack();
+            piece.translateAndRotate(stack);
+            var point = new Vector3f();
+            float[] weights = new float[16];
+            for (int i = 0; i < 4; i++) {
+                var v = polygons[0].vertices()[i];
+                stack.last().pose().transformPosition(v.worldX(), v.worldY(), v.worldZ(), point);
+                float x = Math.clamp(0.5F + point.x * 0.5F, 0F, 1F);
+                float z = Math.clamp(0.5F + point.z * 0.5F, 0F, 1F);
+                weights[4 * i] = (1 - x) * (1 - z);
+                weights[4 * i + 1] = x * (1 - z);
+                weights[4 * i + 2] = x * z;
+                weights[4 * i + 3] = (1 - x) * z;
+            }
+            fringeWeights = weights;
+        }
+
+        @Override
+        public void compile(PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay, int color) {
+            ModelPart.Polygon polygon = polygons[0];
+            Vector3f scratch = SCRATCH.get();
+            pose.transformNormal(polygon.normal(), scratch);
+            float nx = scratch.x, ny = scratch.y, nz = scratch.z;
+            var matrix = pose.pose();
+            CarpetLight corners = consumer instanceof SpriteCoordinateExpander sprite
+                    && sprite.mapping() instanceof CarpetLight.Mapping mapping ? mapping.light() : null;
+            int i = 0;
+            for (ModelPart.Vertex vertex : polygon.vertices()) {
+                int packed = light;
+                if (corners != null) {
+                    var weights = fringeWeights;
+                    if (weights == null) {
+                        packed = corners.at(xz[2 * i], xz[2 * i + 1]);
+                    } else {
+                        int k = 4 * i;
+                        packed = LightCoordsUtil.smoothWeightedBlend(corners.nw(), corners.ne(), corners.se(), corners.sw(),
+                                weights[k], weights[k + 1], weights[k + 2], weights[k + 3]);
+                    }
+                }
+                i++;
+                matrix.transformPosition(vertex.worldX(), vertex.worldY(), vertex.worldZ(), scratch);
+                consumer.addVertex(scratch.x, scratch.y, scratch.z, color, vertex.u(), vertex.v(),
+                        overlay, packed, nx, ny, nz);
+            }
+        }
     }
 
     /** Builds 36 UP quads from new_fringes.json, rendered with the carpet sprite. */
@@ -366,21 +452,11 @@ public class PrismaticCarpetLayers {
         float maxZ = (toZ - pivotZ) * MODEL_SCALE;
         float localY = (y - pivotY) * MODEL_SCALE;
 
-        ModelPart.Cube cube = new ModelPart.Cube(
-                0, 0,
-                minX, localY, minZ,
-                maxX - minX, 0.0F, maxZ - minZ,
-                0.0F, 0.0F, 0.0F,
-                false, TEXTURE_SIZE, TEXTURE_SIZE,
-                Set.of(Direction.UP)
-        );
-
         ModelPart.Vertex[] upVertices = makeVertices(
                 minX, localY, minZ, maxX, maxZ, upUv
         );
-        cube.polygons[0] = new ModelPart.Polygon(
-                upVertices, new Vector3f(0.0F, 1.0F, 0.0F)
-        );
+        PolygonCube cube = new PolygonCube(minX, localY, minZ, maxX - minX, 0.0F, maxZ - minZ,
+                new ModelPart.Polygon(upVertices, new Vector3f(0.0F, 1.0F, 0.0F)));
 
         ModelPart piece = new ModelPart(List.of(cube), Map.of());
         piece.setPos(
@@ -392,6 +468,7 @@ public class PrismaticCarpetLayers {
         piece.xRot = (float) Math.toRadians(xDegrees);
         piece.yRot = (float) Math.toRadians(yDegrees);
         piece.zRot = (float) Math.toRadians(zDegrees);
+        cube.prepareFringe(piece);
         pieces.put(name, piece);
     }
 

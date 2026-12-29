@@ -75,6 +75,9 @@ public class PrismaticCarpetBlockEntityRenderer
         state.setFacing(
                 blockEntity.getBlockState().getValue(PrismaticCarpetBlock.FACING)
         );
+        var level = blockEntity.getLevel();
+        state.light = level == null ? null : CarpetLight.sample(
+                level, blockEntity.getBlockPos(), state.lightCoords, state.getFacing());
     }
 
     @Override
@@ -117,6 +120,7 @@ public class PrismaticCarpetBlockEntityRenderer
                 components,
                 poseStack,
                 submitNodeCollector,
+                state.light,
                 state.lightCoords,
                 OverlayTexture.NO_OVERLAY,
                 false,
