@@ -3,6 +3,7 @@ package zabeenia.prismaticcarpets;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -12,10 +13,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomModelData;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class PrismaticLoomMenu extends AbstractContainerMenu {
 
     public static final int SWAP_LAYERS_BUTTON_ID = 2;
+    public static final int ROTATE_PATTERN_BUTTON_ID = 3;
     public static final int PATTERN_BUTTON_START_ID = 10;
     public static final int CLEAR_PATTERN_BUTTON_ID =
             PATTERN_BUTTON_START_ID + PrismaticLoomSelections.PATTERNS.length;
@@ -26,19 +30,17 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
     public static final int SEASONAL_BORDER_BUTTON_START_ID =
             SEASONAL_PATTERN_BUTTON_START_ID + PrismaticLoomSeasonalSelections.PATTERNS.length;
 
-    // Unsere drei Slots:
-// 0 = Prismatisches Garn
-// 1 = Blanko-Teppich
-// 2 = Ergebnis
-    private static final int INPUT_SLOTS = 3;
+    private static final int LOOM_SLOT_COUNT = 3;
 
-    private static final int INVENTORY_START = INPUT_SLOTS;
+    private static final int INVENTORY_START = LOOM_SLOT_COUNT;
     private static final int INVENTORY_END =
             INVENTORY_START + Inventory.INVENTORY_SIZE;
 
-    private final Container container;
+    private final Container container = new SimpleContainer(LOOM_SLOT_COUNT);
+    private final ContainerLevelAccess access;
 
     private String selectedPattern = "";
+    private int patternRotation;
     private String selectedBorder = "";
     private boolean layersSwapped = false;
 
@@ -46,23 +48,19 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
             int containerId,
             Inventory inventory
     ) {
-        this(
-                containerId,
-                inventory,
-                new SimpleContainer(INPUT_SLOTS)
-        );
+        this(containerId, inventory, ContainerLevelAccess.NULL);
     }
 
     public PrismaticLoomMenu(
             int containerId,
             Inventory inventory,
-            Container container
+            ContainerLevelAccess access
     ) {
         super(ModMenuTypes.PRISMATIC_LOOM, containerId);
 
-        this.container = container;
+        this.access = access;
 
-// Prismatisches Garn
+        // Prismatisches Garn
         this.addSlot(
                 new Slot(
                         this.container,
@@ -84,7 +82,7 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                 }
         );
 
-// Blanko-Teppich
+        // Vanilla-Teppich
         this.addSlot(
                 new Slot(
                         this.container,
@@ -101,7 +99,7 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                 }
         );
 
-// Ergebnis
+        // Ergebnis
         this.addSlot(
                 new Slot(
                         this.container,
@@ -128,7 +126,7 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                 }
         );
 
-// Spielerinventar
+        // Spielerinventar
         this.addStandardInventorySlots(
                 inventory,
                 8,
@@ -198,21 +196,19 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return stillValid(access, player, ModBlocks.PRISMATIC_LOOM);
     }
 
     public void setSelectedPattern(String pattern) {
+        if (!this.selectedPattern.equals(pattern)) {
+            this.patternRotation = 0;
+        }
         this.selectedPattern = pattern;
         this.updateResult();
     }
 
     public void setSelectedBorder(String border) {
         this.selectedBorder = border;
-        this.updateResult();
-    }
-
-    public void setLayersSwapped(boolean swapped) {
-        this.layersSwapped = swapped;
         this.updateResult();
     }
 
@@ -255,48 +251,49 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
             return true;
         }
 
-        if (id >= PATTERN_BUTTON_START_ID && id < CLEAR_PATTERN_BUTTON_ID) {
-            this.selectedPattern = PrismaticLoomSelections.PATTERNS[
-                    id - PATTERN_BUTTON_START_ID
-            ];
+        if (id == ROTATE_PATTERN_BUTTON_ID) {
+            if (selectedPattern.isEmpty()) {
+                return false;
+            }
+            patternRotation = (patternRotation + 1) % 4;
             this.updateResult();
+            return true;
+        }
+
+        if (id >= PATTERN_BUTTON_START_ID && id < CLEAR_PATTERN_BUTTON_ID) {
+            setSelectedPattern(PrismaticLoomSelections.PATTERNS[id - PATTERN_BUTTON_START_ID]);
             return true;
         }
 
         if (id == CLEAR_PATTERN_BUTTON_ID) {
-            this.selectedPattern = "";
-            this.updateResult();
+            setSelectedPattern("");
             return true;
         }
 
         if (id >= BORDER_BUTTON_START_ID && id < CLEAR_BORDER_BUTTON_ID) {
-            this.selectedBorder = PrismaticLoomSelections.BORDERS[
+            setSelectedBorder(PrismaticLoomSelections.BORDERS[
                     id - BORDER_BUTTON_START_ID
-            ];
-            this.updateResult();
+            ]);
             return true;
         }
 
         if (id == CLEAR_BORDER_BUTTON_ID) {
-            this.selectedBorder = "";
-            this.updateResult();
+            setSelectedBorder("");
             return true;
         }
 
         if (id >= SEASONAL_PATTERN_BUTTON_START_ID && id < SEASONAL_BORDER_BUTTON_START_ID) {
-            this.selectedPattern = PrismaticLoomSeasonalSelections.PATTERNS[
+            setSelectedPattern(PrismaticLoomSeasonalSelections.PATTERNS[
                     id - SEASONAL_PATTERN_BUTTON_START_ID
-            ];
-            this.updateResult();
+            ]);
             return true;
         }
 
         if (id >= SEASONAL_BORDER_BUTTON_START_ID
                 && id < SEASONAL_BORDER_BUTTON_START_ID + PrismaticLoomSeasonalSelections.BORDERS.length) {
-            this.selectedBorder = PrismaticLoomSeasonalSelections.BORDERS[
+            setSelectedBorder(PrismaticLoomSeasonalSelections.BORDERS[
                     id - SEASONAL_BORDER_BUTTON_START_ID
-            ];
-            this.updateResult();
+            ]);
             return true;
         }
 
@@ -308,16 +305,16 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
             ItemStack result =
                     ModBlocks.PRISMATIC_CARPET.asItem().getDefaultInstance();
 
-            String pattern = selectedPattern;
-            String border = selectedBorder;
+            String carpetColor = getCarpetColor();
 
             result.set(
                     PrismaticCarpetComponents.PRISMATIC_CARPET_DATA,
                     new PrismaticCarpetData(
-                            getCarpetColor(),
-                            pattern,
-                            border,
-                            layersSwapped
+                            carpetColor,
+                            selectedPattern,
+                            selectedBorder,
+                            layersSwapped,
+                            patternRotation
                     )
             );
 
@@ -326,7 +323,7 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
                     new CustomModelData(
                             List.of(),
                             List.of(),
-                            List.of(getCarpetColor()),
+                            List.of(carpetColor),
                             List.of()
                     )
             );
@@ -341,7 +338,10 @@ public class PrismaticLoomMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
 
-        this.container.setItem(2, ItemStack.EMPTY);
-        this.clearContainer(player, this.container);
+        // Nur die Eingaben zurückgeben, niemals die Ergebnisvorschau.
+        access.execute((_, _) -> {
+            this.container.setItem(2, ItemStack.EMPTY);
+            this.clearContainer(player, this.container);
+        });
     }
 }

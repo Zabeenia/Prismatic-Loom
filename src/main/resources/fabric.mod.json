@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"id": "prismatic-carpets",
-	"version": "1.2.1",
+	"version": "2.0.0",
 	"name": "Prismatic Loom: Custom Carpets",
 	"description": "New carpets on the Block - get yourself some fancy floor fashion and feel free to Mix & Match as you like!",
 	"authors": [
@@ -30,7 +30,7 @@
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.4",
+		"minecraft": "~26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
 	}

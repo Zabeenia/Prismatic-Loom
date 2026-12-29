@@ -9,13 +9,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class PrismaticCarpetBlockEntity extends BlockEntity {
 
     private String carpet = "";
     private String pattern = "";
     private String border = "";
     private boolean layersSwapped = false;
+    private int patternRotation;
 
     public PrismaticCarpetBlockEntity(
             BlockPos pos,
@@ -32,6 +35,9 @@ public class PrismaticCarpetBlockEntity extends BlockEntity {
         output.putString("pattern", this.pattern);
         output.putString("border", this.border);
         output.putBoolean("layers_swapped", this.layersSwapped);
+        if (this.patternRotation != 0) {
+            output.putInt("pattern_rotation", this.patternRotation);
+        }
     }
 
     @Override
@@ -42,6 +48,9 @@ public class PrismaticCarpetBlockEntity extends BlockEntity {
         this.pattern = input.getStringOr("pattern", "");
         this.border = input.getStringOr("border", "");
         this.layersSwapped = input.getBooleanOr("layers_swapped", false);
+        this.patternRotation = PrismaticCarpetData.normalizeRotation(
+                this.pattern, input.getIntOr("pattern_rotation", 0)
+        );
     }
 
     @Override
@@ -49,7 +58,7 @@ public class PrismaticCarpetBlockEntity extends BlockEntity {
         super.collectImplicitComponents(builder);
         builder.set(
                 PrismaticCarpetComponents.PRISMATIC_CARPET_DATA,
-                new PrismaticCarpetData(this.carpet, this.pattern, this.border, this.layersSwapped)
+                new PrismaticCarpetData(this.carpet, this.pattern, this.border, this.layersSwapped, this.patternRotation)
         );
     }
 
@@ -68,6 +77,7 @@ public class PrismaticCarpetBlockEntity extends BlockEntity {
         this.pattern = data.pattern();
         this.border = data.border();
         this.layersSwapped = data.layersSwapped();
+        this.patternRotation = data.patternRotation();
 
         this.setChanged();
     }
@@ -78,6 +88,10 @@ public class PrismaticCarpetBlockEntity extends BlockEntity {
 
     public String getPattern() {
         return this.pattern;
+    }
+
+    public int getPatternRotation() {
+        return this.patternRotation;
     }
 
     public String getBorder() {

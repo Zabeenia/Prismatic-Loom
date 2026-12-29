@@ -62,8 +62,6 @@ public class ModBlocks {
 
     public static void initialize() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-                .register(creativeTab -> {
-                    creativeTab.accept(PRISMATIC_LOOM.asItem());
-                });
+                .register(creativeTab -> creativeTab.accept(PRISMATIC_LOOM.asItem()));
     }
 }
