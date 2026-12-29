@@ -16,6 +16,8 @@ public class PrismaticCarpetBlockEntityRenderState
     private boolean layersSwapped = false;
     private Direction facing = Direction.NORTH;
 
+    @Nullable CarpetLight light;
+
     public String getCarpet() {
         return carpet;
     }

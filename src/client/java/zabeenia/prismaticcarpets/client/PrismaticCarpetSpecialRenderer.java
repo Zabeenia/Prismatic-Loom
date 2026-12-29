@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.UvMapping;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
@@ -46,9 +47,7 @@ public class PrismaticCarpetSpecialRenderer
         Direction facing = Direction.NORTH;
         for (int turns = 0; turns < 4; turns++, facing = facing.getClockWise()) {
             var root = models.bakeLayer(PrismaticCarpetLayers.PRISMATIC_CARPET);
-            if (turns != 0) {
-                PrismaticCarpetLayers.rotateBaseUvs(root, turns);
-            }
+            root = PrismaticCarpetLayers.prepareBase(root, turns);
             baseModels.put(facing, new Model.Simple(root, RenderTypes::entityCutout));
         }
         return baseModels;
@@ -99,7 +98,7 @@ public class PrismaticCarpetSpecialRenderer
             boolean hasFoil,
             int outlineColor
     ) {
-        submit(this.model, components, poseStack, submitNodeCollector, lightCoords, overlayCoords, hasFoil, outlineColor);
+        submit(this.model, components, poseStack, submitNodeCollector, null, lightCoords, overlayCoords, hasFoil, outlineColor);
     }
 
     void submit(
@@ -107,6 +106,7 @@ public class PrismaticCarpetSpecialRenderer
             @Nullable DataComponentMap components,
             @NonNull PoseStack poseStack,
             @NonNull SubmitNodeCollector submitNodeCollector,
+            @Nullable CarpetLight light,
             int lightCoords,
             int overlayCoords,
             boolean hasFoil,
@@ -140,18 +140,11 @@ public class PrismaticCarpetSpecialRenderer
                 : getSprite("borders/" + data.border());
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
+        UvMapping carpetMapping = mapping(carpetSprite, light);
+
         // Grundteppich
-        submitNodeCollector.submitModel(
-                baseModel,
-                Unit.INSTANCE,
-                poseStack,
-                lightCoords,
-                overlayCoords,
-                carpetColor,
-                carpetSprite,
-                this.sprites,
-                outlineColor
-        );
+        submitLayer(submitNodeCollector, baseModel, poseStack,
+                lightCoords, overlayCoords, carpetColor, carpetSprite, carpetMapping, outlineColor);
 
         poseStack.pushPose();
         this.carpet.translateAndRotate(poseStack);
@@ -160,31 +153,13 @@ public class PrismaticCarpetSpecialRenderer
         if (!data.layersSwapped()) {
 
             if (patternSprite != null) {
-                submitNodeCollector.submitModel(
-                        this.patternModels[data.patternRotation()],
-                        Unit.INSTANCE,
-                        poseStack,
-                        lightCoords,
-                        overlayCoords,
-                        -1,
-                        patternSprite,
-                        this.sprites,
-                        outlineColor
-                );
+                submitLayer(submitNodeCollector, this.patternModels[data.patternRotation()], poseStack,
+                        lightCoords, overlayCoords, -1, patternSprite, mapping(patternSprite, light), outlineColor);
             }
 
             if (borderSprite != null) {
-                submitNodeCollector.submitModel(
-                        this.facesModel,
-                        Unit.INSTANCE,
-                        poseStack,
-                        lightCoords,
-                        overlayCoords,
-                        -1,
-                        borderSprite,
-                        this.sprites,
-                        outlineColor
-                );
+                submitLayer(submitNodeCollector, this.facesModel, poseStack,
+                        lightCoords, overlayCoords, -1, borderSprite, mapping(borderSprite, light), outlineColor);
             }
 
         } else {
@@ -192,48 +167,21 @@ public class PrismaticCarpetSpecialRenderer
             // Getauscht: Teppich → Border → Pattern
 
             if (borderSprite != null) {
-                submitNodeCollector.submitModel(
-                        this.facesModel,
-                        Unit.INSTANCE,
-                        poseStack,
-                        lightCoords,
-                        overlayCoords,
-                        -1,
-                        borderSprite,
-                        this.sprites,
-                        outlineColor
-                );
+                submitLayer(submitNodeCollector, this.facesModel, poseStack,
+                        lightCoords, overlayCoords, -1, borderSprite, mapping(borderSprite, light), outlineColor);
             }
 
             if (patternSprite != null) {
-                submitNodeCollector.submitModel(
-                        this.patternModels[data.patternRotation()],
-                        Unit.INSTANCE,
-                        poseStack,
-                        lightCoords,
-                        overlayCoords,
-                        -1,
-                        patternSprite,
-                        this.sprites,
-                        outlineColor
-                );
+                submitLayer(submitNodeCollector, this.patternModels[data.patternRotation()], poseStack,
+                        lightCoords, overlayCoords, -1, patternSprite, mapping(patternSprite, light), outlineColor);
             }
         }
 
         poseStack.popPose();
 
         // Zusätzliche Fringe-Geometrie folgt derselben Pose und bleibt die oberste Lage.
-        submitNodeCollector.submitModel(
-                this.fringeModel,
-                Unit.INSTANCE,
-                poseStack,
-                lightCoords,
-                overlayCoords,
-                carpetColor,
-                carpetSprite,
-                this.sprites,
-                outlineColor
-        );
+        submitLayer(submitNodeCollector, this.fringeModel, poseStack,
+                lightCoords, overlayCoords, carpetColor, carpetSprite, carpetMapping, outlineColor);
 
         if (hasFoil) {
             submitNodeCollector.order(1).submitModel(
@@ -274,5 +222,16 @@ public class PrismaticCarpetSpecialRenderer
                     context.sprites()
             );
         }
+    }
+
+    private UvMapping mapping(SpriteId sprite, @Nullable CarpetLight light) {
+        var texture = sprites.get(sprite);
+        return light == null ? texture : new CarpetLight.Mapping(texture, light);
+    }
+
+    private void submitLayer(SubmitNodeCollector collector, Model.Simple layer, PoseStack pose,
+                             int packed, int overlay, int color, SpriteId sprite, UvMapping mapping, int outline) {
+        collector.submitModel(layer, Unit.INSTANCE, pose, sprite.renderType(layer.renderType()),
+                packed, overlay, color, mapping, outline);
     }
 }
